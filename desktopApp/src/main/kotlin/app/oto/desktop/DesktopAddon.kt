@@ -1,6 +1,5 @@
 package app.oto.desktop
 
-import app.oto.data.model.SearchFilter
 import app.oto.data.model.SearchResult
 import app.oto.data.model.Song
 import io.ktor.client.HttpClient
@@ -622,9 +621,9 @@ internal object DesktopAddonSource {
                             "${it / 60}:${"%02d".format(Locale.ROOT, it % 60)}"
                         },
                         sourceQuality = if (track.isDolbyAtmos) {
-                            DesktopModuleSource.DOLBY
+                            DesktopSourceQuality.DOLBY
                         } else {
-                            DesktopModuleSource.qualityTier("${track.audioQuality} ${track.format}")
+                            DesktopSourceQuality.qualityTier("${track.audioQuality} ${track.format}")
                         },
                         sourceHiRes = !track.isDolbyAtmos && track.isHiRes,
                     ),
@@ -663,7 +662,7 @@ internal object DesktopAddonSource {
             ?: return@runCatching null
         refreshPolicy(config)
         val tier = tierFor(quality)
-        val stereoOnly = picked && song.sourceQuality != null && song.sourceQuality != DesktopModuleSource.DOLBY
+        val stereoOnly = picked && song.sourceQuality != null && song.sourceQuality != DesktopSourceQuality.DOLBY
         val outcome = client(config).stream(reference.trackId, tier, stereoOnly)
         val answer = outcome.getOrNull()
         if (answer == null) {
@@ -737,7 +736,7 @@ internal object DesktopAddonSource {
                 ?.lowercase(Locale.ROOT)?.takeIf { it in AUDIO_CODECS }
             ?: if (answer.isDolbyAtmos) {
                 "eac3-joc"
-            } else if (DesktopModuleSource.qualityTier(answer.qualityText) == DesktopModuleSource.LOSSLESS) {
+            } else if (DesktopSourceQuality.qualityTier(answer.qualityText) == DesktopSourceQuality.LOSSLESS) {
                 "flac"
             } else {
                 url.substringBefore('?').substringAfterLast('.')
@@ -798,9 +797,6 @@ internal sealed interface DesktopDetectedFormat {
     /** An addon server. */
     data class Addon(val manifest: DesktopAddonManifest, val baseUrl: String) : DesktopDetectedFormat
 
-    /** A module index: JS plugins listed under `category:*` keys. */
-    data class ModuleIndex(val moduleCount: Int, val url: String) : DesktopDetectedFormat
-
     data class Unsupported(val reason: String) : DesktopDetectedFormat
 }
 
@@ -858,14 +854,11 @@ internal object DesktopSourceFormats {
                 "That JSON is a list, and every format Oto reads is an object",
             )
 
-        // A module index first: its marker is unmistakable and belongs to no other format.
+        // A module index: JavaScript plugins, which Oto does not run.
         if (obj.keys.any { it.startsWith("category:") }) {
-            val modules = runCatching { DesktopModuleSource.parseIndex(body) }.getOrDefault(emptyList())
-            return if (modules.isEmpty()) {
-                DesktopDetectedFormat.Unsupported("That module index listed no modules")
-            } else {
-                DesktopDetectedFormat.ModuleIndex(modules.size, url)
-            }
+            return DesktopDetectedFormat.Unsupported(
+                "That is a module index. Oto doesn't run modules; add an addon server's address instead",
+            )
         }
 
         val looksLikeManifest = obj["resources"] is JsonArray ||

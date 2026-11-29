@@ -26,17 +26,6 @@ val nativePackageVersion = appVersion.substringBefore('-').split('.').take(2).jo
 val javacppVersion = "1.5.12"
 val ffmpegVersion = "7.1.1-$javacppVersion"
 val nativeClassifier = "windows-x86_64"
-private fun localProperty(name: String): String = rootProject.file("local.properties")
-    .takeIf { it.isFile }
-    ?.readLines()
-    ?.firstOrNull { it.startsWith("$name=") }
-    ?.substringAfter('=')
-    ?.trim()
-    ?.takeIf { it.isNotBlank() }
-    ?: System.getenv(name).orEmpty().trim()
-
-val desktopModuleIndexUrl = localProperty("MODULE_INDEX_URL")
-
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -94,11 +83,6 @@ dependencies {
 
     // Same URL deobfuscation helper used by Android's StreamResolver.
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
-
-    // JVM equivalent of Android's QuickJS module host.
-    implementation("org.graalvm.polyglot:polyglot:24.1.2")
-    implementation("org.graalvm.polyglot:js:24.1.2")
-    implementation("org.graalvm.js:js-language:24.1.2")
 
     testImplementation(kotlin("test"))
 }
@@ -425,9 +409,6 @@ compose.desktop {
         // session of music videos is what left Oto unable to play anything until restarted.
         jvmArgs("-Dorg.bytedeco.javacpp.maxPhysicalBytes=0")
         jvmArgs("-Doto.version=$appVersion")
-        if (desktopModuleIndexUrl.isNotBlank()) {
-            jvmArgs("-Doto.module.index=$desktopModuleIndexUrl")
-        }
 
         buildTypes.release.proguard {
             isEnabled.set(false)

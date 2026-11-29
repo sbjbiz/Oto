@@ -2,9 +2,14 @@ package app.oto.desktop
 
 import app.oto.data.lyrics.LyricsSource
 import app.oto.data.model.Song
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.UUID
@@ -87,11 +92,13 @@ class DesktopPersistence {
     fun savePlaylists(playlists: List<DesktopPlaylist>) = writeLines(KEY_PLAYLISTS, playlists.map(DesktopPlaylist::toPreferenceLine))
 
     /**
-     * Clears what removed features left in the settings store — Automix and Volume boost — so a
+     * Clears what removed features left in the settings store — Automix, Volume boost and module
+     * sources — so a
      * stale value can never come back to life and nothing unused lingers.
      */
     fun forgetRetiredSettings() {
         RETIRED_KEYS.forEach { key -> runCatching { preferences.remove(key) } }
+        runCatching { DesktopPreferenceChunks.remove(preferences, KEY_MODULE_INDEX_URL) }
     }
 
     fun boolean(key: String, default: Boolean): Boolean = preferences.getBoolean(key, default)
@@ -125,9 +132,20 @@ class DesktopPersistence {
         } else {
             legacy
         }
+        // JavaScript module sources are gone; any an older version stored are dropped here rather
+        // than failing the whole list on a kind this build no longer has.
+        var droppedModules = false
         val stored = raw?.let {
-            runCatching { sourceJson.decodeFromString<List<DesktopSourceConfig>>(it) }.getOrNull()
+            runCatching {
+                val entries = sourceJson.parseToJsonElement(it).jsonArray
+                val kept = entries.filterNot { entry ->
+                    (entry as? JsonObject)?.get("kind")?.jsonPrimitive?.contentOrNull in RETIRED_SOURCE_KINDS
+                }
+                droppedModules = kept.size != entries.size
+                sourceJson.decodeFromJsonElement<List<DesktopSourceConfig>>(JsonArray(kept))
+            }.getOrNull()
         }
+        if (droppedModules) DesktopTrackLog.log("sources: removed module sources this version no longer supports")
         // Something is stored and could not be read.
         if ((raw != null || protected != null) && stored == null) {
             DesktopTrackLog.log("stored sources could not be read; leaving them untouched")
@@ -136,10 +154,7 @@ class DesktopPersistence {
                 DesktopSourceConfig("youtube", DesktopSourceKind.YOUTUBE),
             )
         }
-        // A build-seeded module index is no longer carried, and the one this app used to ship has
-        // been withdrawn — it answers HTTP 404 now.
-        val initial = (stored ?: migrateLegacySources())
-            .filterNot { it.kind == DesktopSourceKind.MODULE }
+        val initial = stored.orEmpty()
         val withBuiltIns = initial.toMutableList().apply {
             if (none { it.kind == DesktopSourceKind.JIOSAAVN }) {
                 add(
@@ -171,11 +186,8 @@ class DesktopPersistence {
                 else -> it
             }
         }.inSourceOrder()
-        if (stored == null || normalized != stored || (DesktopPlatform.isWindows && protected == null)) {
+        if (stored == null || droppedModules || normalized != stored || (DesktopPlatform.isWindows && protected == null)) {
             saveSourceConfigs(normalized)
-            if (DesktopPlatform.isWindows && stored == null) {
-                DesktopPreferenceChunks.remove(preferences, KEY_MODULE_INDEX_URL)
-            }
         }
         return normalized
     }
@@ -221,24 +233,6 @@ class DesktopPersistence {
 
     fun saveString(key: String, value: String) =
         DesktopPreferenceChunks.write(preferences, key, value)
-
-    /** A configured module index, when one is still set up. */
-    fun moduleIndexUrl(): String =
-        sourceConfigs().firstOrNull { it.kind == DesktopSourceKind.CUSTOM_MODULE }?.baseUrl.orEmpty()
-
-    /** The single module URL older desktop builds stored, as a source entry. */
-    private fun migrateLegacySources(): List<DesktopSourceConfig> {
-        val legacyUrl = string(KEY_MODULE_INDEX_URL).trim()
-        if (legacyUrl.isBlank()) return emptyList()
-        return listOf(
-            DesktopSourceConfig(
-                id = "custom-module",
-                kind = DesktopSourceKind.CUSTOM_MODULE,
-                baseUrl = legacyUrl,
-                enabled = sourceEnabled("module"),
-            ),
-        )
-    }
 
     private fun readSongs(key: String): List<Song> = readLines(key).mapNotNull(::decodeSong)
 
@@ -381,4 +375,8 @@ private val RETIRED_KEYS = listOf(
     "automix_performance",
     "volume_boost",
     "volume_boost_tone",
+    "source_module_enabled",
 )
+
+/** Source kinds older versions stored that this one no longer has: JavaScript module indexes. */
+private val RETIRED_SOURCE_KINDS = setOf("MODULE", "CUSTOM_MODULE")

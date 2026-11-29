@@ -4,13 +4,12 @@
 <resources>
     <string name="d_about_artist">About artist</string>
     <string name="d_addon_url">Addon URL</string>
-    <string name="d_an_addon_server">An addon server — Oto asks it over plain HTTP and runs no code from it. A compatible module index also works and is stored as one.</string>
+    <string name="d_an_addon_server">An addon server — Oto asks it over plain HTTP and runs no code from it.</string>
     <string name="d_animated_canvas">Animated canvas</string>
     <string name="d_autoplay_wont_suggest_a_song_already_played_or_suggested">AutoPlay won’t suggest a song already played or suggested this session</string>
     <string name="d_available_offline">Available offline</string>
     <string name="d_blur_unfocused_lyrics">Blur unfocused lyrics</string>
     <string name="d_closing_the_window_leaves_oto_in_the_tray_instead_o">Closing the window leaves Oto in the tray instead of quitting</string>
-    <string name="d_custom_module">Custom module</string>
     <string name="d_dont_repeat_songs_in_current_session">Don’t repeat songs in current session</string>
     <string name="d_downloaded_songs_will_appear_here">Downloaded songs will appear here.</string>
     <string name="d_keep_playing_when_closed">Keep playing when closed</string>
@@ -18,7 +17,6 @@
     <string name="d_keeps_the_spotlight_on_the_current_line">Keeps the spotlight on the current line</string>
     <string name="d_listening_shape">Listening shape</string>
     <string name="d_mix_the_order_of_the_current_queue">Mix the order of the current queue</string>
-    <string name="d_module_source">Module source</string>
     <string name="d_my_music_source">My music source</string>
     <string name="d_name_optional">Name (optional)</string>
     <string name="d_no_downloads">No downloads</string>
