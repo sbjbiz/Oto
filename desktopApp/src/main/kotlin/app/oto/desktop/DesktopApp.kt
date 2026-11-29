@@ -1953,6 +1953,15 @@ fun OtoDesktopApp() {
             },
         )
     }
+    LaunchedEffect(Unit) {
+        // The installer needs Oto gone, by the same clean exit as the tray's Quit.
+        DesktopUpdates.quitApp = {
+            playbackEngine.shutdown()
+            DesktopWindowsMedia.stop()
+            exitProcess(0)
+        }
+        DesktopUpdates.start()
+    }
     LaunchedEffect(selectedSong, playback.isPlaying) {
         val title = selectedSong?.let { "${it.title} — ${it.artist}" }
         tray.update(title = title, isPlaying = playback.isPlaying)
@@ -4190,6 +4199,7 @@ private fun DesktopFrame(
                             if (!compact) sidebar()
                             Column(Modifier.weight(1f).fillMaxHeight()) {
                             topBar(compact)
+                            DesktopUpdateBanner()
                             Row(Modifier.fillMaxWidth().weight(1f)) {
                                 Box(
                                     Modifier

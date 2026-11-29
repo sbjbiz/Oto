@@ -42,6 +42,7 @@ Get the latest build from **Releases → v1**:
 - **Animated album canvas** — motion artwork on the player.
 - **Dynamic, artwork-driven theming** on a premium black interface.
 - **Windows-native window** — Windows-style title bar buttons, Mica/Acrylic options on Windows 11.
+- **Built-in updates** — when a new version is out, a banner offers to install it over your copy, keeping your settings and library. The portable copy links to the download instead.
 
 ### Library
 - **Playlists, liked songs and history** kept on your PC — no account needed.

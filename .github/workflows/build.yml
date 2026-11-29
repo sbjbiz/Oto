@@ -1,9 +1,18 @@
 name: Build Oto for Windows
 
+# Every push to main is built and tested, and nothing is published. A release only comes from a
+# version tag (git tag v1.1 && git push origin v1.1) or from Run workflow with a version filled in.
+# v1 is frozen: no run touches it.
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Publish this build as a release, e.g. 1.1 (leave empty to only build)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -18,6 +27,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The tags, to number builds between releases.
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -38,15 +50,34 @@ jobs:
       - name: Version
         id: version
         shell: bash
-        run: echo "value=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+        env:
+          REQUESTED: ${{ github.event.inputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            value="${GITHUB_REF_NAME#v}"; release=true
+          elif [ -n "$REQUESTED" ]; then
+            value="${REQUESTED#v}"; release=true
+          else
+            # Between releases: the last release's number plus this run, e.g. 1.1.52, so these
+            # builds count as newer than it and older than the next.
+            base=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v1)
+            base="${base#v}"
+            case "$base" in *.*) ;; *) base="$base.0" ;; esac
+            value="$base.${{ github.run_number }}"; release=false
+          fi
+          if ! [[ "$value" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then echo "Not a version number: $value"; exit 1; fi
+          if [ "$release" = true ] && [ "$value" = "1" ]; then echo "v1 is frozen; pick a new version"; exit 1; fi
+          echo "value=$value" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Building $value (release: $release)"
 
       - name: Build installer and portable app
-        run: .\gradlew.bat --stacktrace :desktopApp:packageExe :desktopApp:createDistributable "-Poto.version=${{ steps.version.outputs.value }}"
+        run: .\gradlew.bat --stacktrace :desktopApp:packageExe :desktopApp:createDistributable "-Poto.version=${{ steps.version.outputs.value }}" "-Poto.build=${{ github.run_number }}"
 
       - name: Music video self-test
         env:
           OTO_NET_TEST: "1"
-        run: .\gradlew.bat :desktopApp:test --tests "app.oto.desktop.MusicVideoSelfTest*" --tests "app.oto.desktop.VersionAlignerTest*" --tests "app.oto.desktop.PlaybackSafetyTest*" -i "-Poto.version=${{ steps.version.outputs.value }}"
+        run: .\gradlew.bat :desktopApp:test --tests "app.oto.desktop.MusicVideoSelfTest*" --tests "app.oto.desktop.VersionAlignerTest*" --tests "app.oto.desktop.PlaybackSafetyTest*" --tests "app.oto.desktop.UpdateCheckTest*" -i "-Poto.version=${{ steps.version.outputs.value }}" "-Poto.build=${{ github.run_number }}"
 
       - name: Size report
         shell: bash
@@ -78,6 +109,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item desktopApp/build/compose/binaries/main/exe/*.exe "dist/Oto-setup-x64.exe"
+          # Marks the unzipped copy, which can't install updates over itself; see DesktopUpdates.
+          "This copy of Oto runs without installing. New versions open their download page." | Out-File -Encoding utf8 "desktopApp/build/compose/binaries/main/app/Oto/Oto-portable.txt"
           7z a -tzip -mx=5 "dist/Oto-portable-x64.zip" "desktopApp/build/compose/binaries/main/app/Oto/*" | Out-Null
           Get-ChildItem dist | Format-Table Name, Length
 
@@ -86,12 +119,16 @@ jobs:
           name: Oto-windows-x64
           path: dist/*
 
-      - name: Publish as release v1
+      - name: Publish release
+        if: steps.version.outputs.release == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
-          gh release delete v1 --yes --cleanup-tag 2>/dev/null || true
-          gh release create v1 dist/* --title "Oto v1" \
-            --notes "Download Oto-setup-x64.exe to install, or Oto-portable-x64.zip to run without installing. Build ${{ steps.version.outputs.value }}." \
+          tag="v$VERSION"
+          # Re-running a release replaces that release only.
+          gh release delete "$tag" --yes 2>/dev/null || true
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Oto $VERSION" \
+            --notes "Download Oto-setup-x64.exe to install or update, or Oto-portable-x64.zip to run without installing. Oto $VERSION or later tells you when a new version is out." \
             --latest
