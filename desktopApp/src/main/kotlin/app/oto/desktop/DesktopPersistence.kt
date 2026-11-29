@@ -86,6 +86,14 @@ class DesktopPersistence {
 
     fun savePlaylists(playlists: List<DesktopPlaylist>) = writeLines(KEY_PLAYLISTS, playlists.map(DesktopPlaylist::toPreferenceLine))
 
+    /**
+     * Clears what removed features left in the settings store — Automix and Volume boost — so a
+     * stale value can never come back to life and nothing unused lingers.
+     */
+    fun forgetRetiredSettings() {
+        RETIRED_KEYS.forEach { key -> runCatching { preferences.remove(key) } }
+    }
+
     fun boolean(key: String, default: Boolean): Boolean = preferences.getBoolean(key, default)
 
     fun saveBoolean(key: String, value: Boolean) = preferences.putBoolean(key, value)
@@ -364,3 +372,13 @@ private fun DesktopPlaylist.toPreferenceLine(): String = listOf(
 ).joinToString("#")
 
 private const val KEY_JIOSAAVN_DEFAULT_OFF = "jiosaavn_default_off"
+
+/** Settings of features Oto no longer has; see [DesktopPersistence.forgetRetiredSettings]. */
+private val RETIRED_KEYS = listOf(
+    "automix",
+    "automix_on_skip",
+    "automix_phrase_bars",
+    "automix_performance",
+    "volume_boost",
+    "volume_boost_tone",
+)

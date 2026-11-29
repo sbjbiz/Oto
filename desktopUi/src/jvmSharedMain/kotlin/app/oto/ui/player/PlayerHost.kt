@@ -10,9 +10,6 @@ import app.oto.data.lyrics.LyricsSource
 import app.oto.data.model.Song
 import app.oto.data.settings.AudioQuality
 import app.oto.data.settings.LastPlayerScreen
-import app.oto.data.settings.SmartAnalysis
-import app.oto.data.settings.MixBlend
-import app.oto.data.settings.TransitionWindow
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,17 +74,6 @@ interface PlayerHost {
 
     /** Puts the window into full screen for a music video, or takes it back out. */
     fun setVideoFullscreen(on: Boolean) {}
-
-    /**
-     * Volume boost, from Settings: while true the volume bars go past 100% to [VOLUME_BOOST_MAX]
-     * and the player offers its boost sounds under the bar.
-     */
-    val volumeBoost: StateFlow<Boolean> get() = NoBoost
-
-    /** The boost sound in force: one of [BoostTone]'s keys. */
-    val boostTone: StateFlow<String> get() = NoBoostTone
-
-    fun setBoostTone(key: String) {}
 
     suspend fun translateLyrics(
         trackId: String,
@@ -199,13 +185,6 @@ interface PlayerSettingsSource {
     val reduceAnimation: StateFlow<Boolean>
     val reduceDynamicBlur: StateFlow<Boolean>
     val showNerdStats: StateFlow<Boolean>
-    val smartAnalysis: StateFlow<SmartAnalysis>
-    val smartFadeEnabled: StateFlow<Boolean>
-    /** True only while an analysed Automix transition is audibly mixing two tracks. */
-    val smartMixInProgress: StateFlow<Boolean>
-    /** The Automix blend in flight, for the scrubber's beat glow; null between blends. */
-    val smartMixBlend: StateFlow<MixBlend?>
-    val smartTransitionWindow: StateFlow<TransitionWindow?>
     val spotifyCanvasAutoHide: StateFlow<Boolean>
     val syncedLyrics: StateFlow<Boolean>
     val translationLanguage: StateFlow<String>
@@ -280,18 +259,6 @@ const val MUSIC_VIDEO_SCHEME = "otovideo:"
 
 private val NoVideoQuality = kotlinx.coroutines.flow.MutableStateFlow(MusicVideoQualityUi())
 internal val NoVideoAspect: StateFlow<Float> = kotlinx.coroutines.flow.MutableStateFlow(0f)
-private val NoBoost: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
-private val NoBoostTone: StateFlow<String> = kotlinx.coroutines.flow.MutableStateFlow(BoostTone.DEFAULT)
-
-/** The loudest a boosted volume bar goes: 600%. */
-const val VOLUME_BOOST_MAX = 6f
-
-/** The sounds under a boosted volume bar, by the keys [PlayerHost.boostTone] uses. */
-object BoostTone {
-    const val DEFAULT = "default"
-    const val VOICE = "voice"
-    const val BASS = "bass"
-}
 
 /** What the video quality box and drawer draw. */
 data class MusicVideoQualityUi(

@@ -3,6 +3,7 @@ package app.oto.desktop
 import app.oto.data.model.SearchFilter
 import app.oto.data.model.SearchResult
 import app.oto.data.model.Song
+import app.oto.data.sources.TrackMatcher
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -63,6 +64,12 @@ internal object DesktopJioSaavn {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
     private const val TRACK_PREFIX = "jiosaavn:"
+
+    /** Rows asked for per search, as on Android. */
+    private const val MATCH_CANDIDATES = 15
+
+    /** How far a row's length may be from the song's: Android's default length slack. */
+    private const val LENGTH_SLACK_SEC = 5
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -135,13 +142,55 @@ internal object DesktopJioSaavn {
     /** Finds the same catalogue recording for a YouTube-origin song. */
     suspend fun match(song: Song): Song? = matches(song).firstOrNull()
 
-    /** Every copy this catalogue holds of [song], most confident first. */
+    /**
+     * Every copy this catalogue holds of [song], most confident first — matched exactly as
+     * BitChord for Android matches JioSaavn (its `SourceResolver.matchAndStream`), with the same
+     * shared [TrackMatcher]:
+     *
+     *  - a row must credit one of the song's artists;
+     *  - when the rows disagree about which album the song is on and the song names none, one row
+     *    is taken only if it is plainly the fullest credit, and otherwise none at all — the same
+     *    title and artist on another release can be a different recording;
+     *  - when the song's length is known, a row must be within [LENGTH_SLACK_SEC] of it.
+     *
+     * Nothing left means this catalogue is treated as not having the song, and YouTube plays it.
+     */
     suspend fun matches(song: Song): List<Song> {
         if (song.title.isBlank() || song.isVideo) return emptyList()
-        for (query in DesktopTrackMatcher.queries(song)) {
-            val candidates = search(query, 25).getOrDefault(emptyList())
+        val target = TrackMatcher.targetOf(song)
+        for (query in TrackMatcher.queries(target)) {
+            val candidates = search(query, MATCH_CANDIDATES).getOrDefault(emptyList())
                 .mapNotNull { (it as? SearchResult.Track)?.song }
-            DesktopTrackMatcher.ranked(candidates, song).ifEmpty { null }?.let { return it }
+            var matches = TrackMatcher.ranked(candidates, target)
+            if (target.artist.isNotBlank()) {
+                matches = matches.filter { TrackMatcher.sharesArtist(target.artist, it.artist) }
+            }
+            if (TrackMatcher.hasConflictingAlbums(matches, target)) {
+                val canonical = TrackMatcher.uniquelyMostCreditedCloseMatch(matches, target)
+                if (canonical == null) {
+                    DesktopTrackLog.log("JioSaavn returned conflicting albums for '${target.title}'; refusing to guess")
+                    continue
+                }
+                DesktopTrackLog.log(
+                    "JioSaavn resolved conflicting albums for '${target.title}' using the fullest credit: " +
+                        "'${canonical.artist}'",
+                )
+                matches = listOf(canonical)
+            }
+            if (target.durationSec != null) {
+                val (sameLength, otherLength) = matches.partition {
+                    TrackMatcher.withinSeconds(it, target, LENGTH_SLACK_SEC)
+                }
+                if (otherLength.isNotEmpty()) {
+                    DesktopTrackLog.log(
+                        "JioSaavn: ${otherLength.size} match(es) for '${target.title}' outside " +
+                            "±${LENGTH_SLACK_SEC}s of ${target.durationSec}s: " +
+                            otherLength.joinToString { "'${it.title}' ${it.durationText ?: "?"}" },
+                    )
+                }
+                matches = sameLength
+            }
+            if (matches.isNotEmpty()) return matches
         }
         return emptyList()
     }

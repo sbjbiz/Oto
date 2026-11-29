@@ -230,8 +230,8 @@ internal class LyricClock(startMs: Long) {
      * milliseconds of the player's own jitter was a few percent of rate, and
      * smoothing that away took long enough that a song at 1.5x had drifted a
      * third of a second before the clock agreed. Across seconds, the same jitter
-     * is a fraction of a percent; and a rate that is really changing — Automix
-     * easing a tempo back — is still followed within the window.
+     * is a fraction of a percent; and a rate that is really changing — a new
+     * playback speed — is still followed within the window.
      */
     private fun learnRate() {
         val newest = historySize - 1

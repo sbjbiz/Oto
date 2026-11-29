@@ -276,101 +276,11 @@ fun LazyListScope.feedMoreSkeleton() {
     item(key = "skeleton:more") { ShelfSkeleton() }
 }
 
-/**
- * The Library page's row of Replay cards while the listening history is still
- * being read — two cards at the real ones' 300dp width, credit-card ratio and
- * corner, so the row lands in place rather than pushing the shelves down.
- */
-@Composable
-fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
-    LazyRow(
-        modifier = modifier.padding(vertical = 6.dp),
-        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        userScrollEnabled = false,
-    ) {
-        items(2) {
-            ShimmerBox(
-                modifier = Modifier.width(300.dp).aspectRatio(1.586f),
-                shape = RoundedCornerShape(20.dp),
-            )
-        }
-    }
-}
-
 /** The signed-in library: saved collections, then the run of liked tracks. */
 fun LazyListScope.librarySkeleton() {
     item(key = "skeleton:library:shelf") { ShelfSkeleton() }
     item(key = "skeleton:library:header") { SectionHeaderSkeleton(index = 1) }
     songListSkeleton(count = 7, keyPrefix = "skeleton:library:song")
-}
-
-/** The Play / Shuffle pair, which only appears once there is something to play. */
-@Composable
-private fun DetailActionsSkeleton(isArtist: Boolean) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Matches the real pair's inset, height and corner, so the header
-            // above them doesn't shift when the track list lands.
-            .padding(horizontal = PAGE_GUTTER + 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-    ) {
-        ShimmerBox(Modifier.size(50.dp), CircleShape)
-        ShimmerBox(Modifier.width(130.dp).height(50.dp), CircleShape)
-        if (!isArtist) {
-            ShimmerBox(Modifier.size(50.dp), CircleShape)
-        }
-    }
-}
-
-/**
- * An album, playlist or artist page below its header — the header itself is
- * drawn from what the row that was tapped already knew, so it never waits.
- */
-fun LazyListScope.detailSkeleton(isArtist: Boolean) {
-    if (isArtist) {
-        item(key = "skeleton:detail:actions") {
-            Column(Modifier.graphicsLayer { alpha = 0.4f }) {
-                DetailActionsSkeleton(isArtist = true)
-                Spacer(Modifier.height(22.dp))
-            }
-        }
-        item(key = "skeleton:detail:top") {
-            Column(Modifier.graphicsLayer { alpha = 0.4f }) {
-                SectionHeaderSkeleton()
-                // Top songs page four at a time — see [trackColumnWidth] for how
-                // wide a page lands.
-                BoxWithConstraints {
-                    val columnWidth = trackColumnWidth(maxWidth)
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        userScrollEnabled = false,
-                    ) {
-                        item {
-                            Column(Modifier.width(columnWidth)) {
-                                repeat(4) { index -> CompactSongRowSkeleton(index) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        item(key = "skeleton:detail:sections") {
-            Box(Modifier.graphicsLayer { alpha = 0.4f }) {
-                ShelfSkeleton(index = 2, cardCorner = 10.dp)
-            }
-        }
-        return
-    }
-    item(key = "skeleton:detail:actions") {
-        Column(Modifier.graphicsLayer { alpha = 0.4f }) {
-            DetailActionsSkeleton(isArtist = false)
-            Spacer(Modifier.height(20.dp))
-        }
-    }
-    songListSkeleton(count = 8, keyPrefix = "skeleton:detail:song", alpha = 0.4f)
 }
 
 /** The tighter row used inside the artist page's top-songs pager. */

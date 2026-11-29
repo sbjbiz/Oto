@@ -6,7 +6,6 @@ import app.oto.ui.components.ShelfRowChrome
 import app.oto.ui.components.ShelfRow
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.pointer.isBackPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -46,35 +45,20 @@ import app.oto.ui.player.QueueSidePanel
 import app.oto.ui.player.PlayerBack
 import app.oto.ui.player.RepeatModes
 import app.oto.ui.player.VolumeSlider
-import app.oto.ui.player.rememberMixPulse
 import androidx.compose.runtime.SideEffect
 import app.oto.data.model.QueueTier
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -84,26 +68,20 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -112,20 +90,15 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -135,17 +108,12 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -154,7 +122,6 @@ import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
@@ -202,38 +169,23 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -243,22 +195,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.oto.desktop.resources.Res
@@ -271,14 +218,12 @@ import app.oto.desktop.resources.sf_pro_display_semibold
 import app.oto.data.model.ArtistPage
 import app.oto.data.model.BrowseItem
 import app.oto.data.model.BrowseType
-import app.oto.data.model.CARD_ART_PX
 import app.oto.data.model.HEADER_ART_PX
 import app.oto.data.model.HomeShelf
 import app.oto.data.model.LibraryPage
 import app.oto.data.model.LikeStatus
 import app.oto.data.model.MoodGenre
 import app.oto.data.model.MoodGenreSection
-import app.oto.data.model.PLAYER_ART_PX
 import app.oto.data.model.PlaylistPrivacy
 import app.oto.data.model.ROW_ART_PX
 import app.oto.data.model.SearchFilter
@@ -289,25 +234,17 @@ import app.oto.data.model.Song
 import app.oto.data.model.SubscriptionState
 import app.oto.data.model.UiState
 import app.oto.data.model.UserPlaylist
-import app.oto.data.model.artworkAt
 import app.oto.data.model.durationMillis
 import app.oto.data.model.isSameTrackAs
 import app.oto.data.model.playingRowMatcher
 import app.oto.sharedui.resources.Res as SharedRes
 import app.oto.data.model.withoutRepeatsOf
-import app.oto.data.settings.AutomixPerformanceMode
-import app.oto.data.settings.LastPlayerScreen
-import app.oto.data.settings.SmartAnalysis
-import app.oto.data.settings.TrackAnalysisState
-import app.oto.data.settings.TransitionWindow
 import app.oto.ui.icons.OtoIcons
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.HazeMaterials
 import java.util.UUID
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 import kotlinx.coroutines.CancellationException
@@ -315,22 +252,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.jetbrains.compose.resources.Font as composeFont
-import org.jetbrains.compose.resources.painterResource
 
 /**
  * The margin every page keeps from the window's edge.
@@ -344,7 +276,6 @@ internal val DesktopBackground = Color(0xFF0A0A0A)
 internal val DesktopSurface = Color(0xFF050505)
 private val DesktopSurfaceRaised = Color(0xFF141414)
 internal val DesktopGlass = Color(0x66101010)
-internal val DesktopGlassStrong = Color(0xCC050505)
 
 /** The floating bars in the narrow layout. */
 private val DesktopBarGlass = Color(0xB3121214)
@@ -385,9 +316,6 @@ internal val DesktopSecondary = Color(0xFF8E8E93)
 internal val DesktopDivider = Color(0xFF1C1C1C)
 private const val STATS_SAMPLE_MS = 5_000L
 
-/** How often the playhead is offered to the history tracker. */
-private const val HISTORY_SAMPLE_MS = 5_000L
-
 /** How long the search field is left alone before its typeahead is asked for. */
 private const val SUGGESTION_DEBOUNCE_MS = 220L
 
@@ -423,8 +351,6 @@ private const val TASTE_ROWS = 20
 /** Used for tracking restart of the current song when previous button is pressed. */
 private const val BACK_RESTARTS_AFTER_MS = 10_000L
 
-/** How long a manual skip takes to blend into the next track when Automix on skip is on. */
-private const val SKIP_MIX_ON_SKIP_SECONDS = 15
 
 /** How long the supplier waits for the server to echo an AutoPlay queue addition. */
 
@@ -622,19 +548,6 @@ fun OtoDesktopApp() {
     // than once per recomposition.
     var autoplaySeed by remember { mutableStateOf<String?>(null) }
     var autoplayJob by remember { mutableStateOf<Job?>(null) }
-    var automix by remember { mutableStateOf(persistence.boolean("automix", false)) }
-    // A manual skip blends into the already-prepared next track over ~15s instead of cutting.
-    var automixOnSkip by remember { mutableStateOf(persistence.boolean("automix_on_skip", false)) }
-    // Apple-style Automix phrase length in bars: 0 = adaptive (default), 8 or 16 = fixed.
-    var automixPhraseBars by remember {
-        mutableStateOf(persistence.string("automix_phrase_bars", "0").toIntOrNull()?.let { if (it == 8 || it == 16) it else 0 } ?: 0)
-    }
-    var automixPerformance by remember {
-        mutableStateOf(
-            runCatching { AutomixPerformanceMode.valueOf(persistence.string("automix_performance", "BALANCED")) }
-                .getOrDefault(AutomixPerformanceMode.BALANCED),
-        )
-    }
     var shuffle by remember { mutableStateOf(persistence.boolean("shuffle", false)) }
     var repeatMode by remember {
         mutableStateOf(
@@ -643,19 +556,7 @@ fun OtoDesktopApp() {
         )
     }
     var playbackSpeed by remember { mutableStateOf(persistence.string("playback_speed", "1.0").toFloatOrNull() ?: 1.0f) }
-    var volume by remember {
-        mutableStateOf(
-            persistence.string("volume", "1.0").toFloatOrNull()?.coerceIn(0.0f, DesktopVolumeBoost.maxVolume) ?: 1.0f,
-        )
-    }
-    // Volume boost turned off in Settings: back to at most 100%.
-    val volumeBoostOn by DesktopVolumeBoost.enabled.collectAsState()
-    LaunchedEffect(volumeBoostOn) {
-        if (!volumeBoostOn && volume > 1f) {
-            volume = 1f
-            persistence.saveString("volume", "1.0")
-        }
-    }
+    var volume by remember { mutableStateOf(persistence.string("volume", "1.0").toFloatOrNull()?.coerceIn(0.0f, 1.0f) ?: 1.0f) }
     var crossfadeSeconds by remember { mutableStateOf(persistence.string("crossfade_seconds", "0").toIntOrNull()?.coerceIn(0, 12) ?: 0) }
     var downloadQuality by remember { mutableStateOf(persistence.string("download_quality", "LOSSLESS")) }
     var trayIconEnabled by remember { mutableStateOf(persistence.boolean("tray_icon", true)) }
@@ -1159,19 +1060,6 @@ fun OtoDesktopApp() {
     }
 
     fun playNext() {
-        // Automix on skip: when enabled and the next deck is already prepared, blend into it over a
-        // short crossfade instead of cutting. The blend's own hand-off advances the queue, so a
-        // successful mix returns here without touching liveQueue; anything else falls through to the
-        // ordinary skip below.
-        if (automixOnSkip && repeatMode != DesktopRepeatMode.ONE) {
-            val currentId = selectedSong?.videoId
-            val upcoming = currentId?.let {
-                liveQueue.followingFor(it, repeatAll = repeatMode == DesktopRepeatMode.ALL)
-            }
-            if (upcoming != null && playbackEngine.beginSkipMix(upcoming.videoId, SKIP_MIX_ON_SKIP_SECONDS)) {
-                return
-            }
-        }
         when {
             liveQueue.hasNext -> {
                 liveQueue = liveQueue.next()
@@ -1327,9 +1215,6 @@ fun OtoDesktopApp() {
     LaunchedEffect(playbackSpeed) { playbackEngine.setPlaybackSpeed(playbackSpeed) }
     LaunchedEffect(volume) { playbackEngine.setVolume(volume) }
     LaunchedEffect(audioQuality) { playbackEngine.setAudioQuality(audioQuality.name) }
-    LaunchedEffect(automixPerformance) {
-        playbackEngine.setAutomixPerformance(automixPerformance)
-    }
     // Every one of the seven settings renders the same curve, so they are collected together
     // rather than destructured — seven sources of one tuning is seven chances to read them in the
     // wrong order.
@@ -1348,11 +1233,8 @@ fun OtoDesktopApp() {
         playbackEngine.setSkipSilence(skipSilence)
         playbackEngine.setOutputPrecision(outputPrecision)
     }
-    LaunchedEffect(automix, automixOnSkip, automixPhraseBars, crossfadeSeconds, audioQuality, selectedSong?.videoId, queue, liveQueue.index, shuffle, repeatMode) {
-        playbackEngine.setAutomixEnabled(automix)
-        playbackEngine.setAutomixPhraseBars(if (automix) automixPhraseBars else 0)
+    LaunchedEffect(crossfadeSeconds, audioQuality, selectedSong?.videoId, queue, liveQueue.index, shuffle, repeatMode) {
         playbackEngine.setCrossfadeSeconds(crossfadeSeconds)
-        playbackEngine.setSkipMixEnabled(automixOnSkip)
         // Exactly what Next would play, so a crossfade can never blend into anything else. Shuffle
         // is already the queue's order; picking "the first track that is not this one" under it
         // blended into a song from history whenever the current one was not at the top.
@@ -2078,8 +1960,11 @@ fun OtoDesktopApp() {
     }
 
     LaunchedEffect(Unit) {
-        // Unpacks the analyser and its models on first run.
-        DesktopAnalysisRuntime.ensureStarted()
+        // What earlier versions kept for Automix and Volume boost, gone with them.
+        withContext(Dispatchers.IO) {
+            DesktopNatives.removeLeftovers()
+            persistence.forgetRetiredSettings()
+        }
         DesktopHorizontalScroll.install()
         localSongs = withContext(Dispatchers.IO) { DesktopLocalMusic.scan() }
         // A download record is a claim about a folder this app does not own, so it can outlive the
@@ -2442,10 +2327,6 @@ fun OtoDesktopApp() {
         DesktopPlayerSettings.lyricsBlur.value = lyricsBlur
         DesktopPlayerSettings.syncedLyrics.value = syncedLyrics
         DesktopPlayerSettings.showNerdStats.value = showNerdStats
-        DesktopPlayerSettings.smartFadeEnabled.value = automix
-        DesktopPlayerSettings.smartAnalysis.value = playback.smartAnalysis
-        DesktopPlayerSettings.smartMixInProgress.value = playback.mixing
-        DesktopPlayerSettings.smartTransitionWindow.value = playback.transitionWindow
         DesktopPlayerSettings.lyricsSourceOrder.value =
             DesktopLyricsClient.enabledSources(lyricsOrder, lyricsOn).mapNotNull(::lyricsSourceNamed)
         DesktopPlayerHost.volumeLevel.value = volume
@@ -2999,26 +2880,6 @@ fun OtoDesktopApp() {
                                     listState = settingsListState,
                                     autoplay = autoplay,
                                     onAutoplayChange = ::setAutoplay,
-                                    automix = automix,
-                                    onAutomixChange = {
-                                        automix = it
-                                        persistence.saveBoolean("automix", it)
-                                    },
-                                    automixOnSkip = automixOnSkip,
-                                    onAutomixOnSkipChange = {
-                                        automixOnSkip = it
-                                        persistence.saveBoolean("automix_on_skip", it)
-                                    },
-                                    automixPerformance = automixPerformance,
-                                    onAutomixPerformanceChange = {
-                                        automixPerformance = it
-                                        persistence.saveString("automix_performance", it.name)
-                                    },
-                                    automixPhraseBars = automixPhraseBars,
-                                    onAutomixPhraseBarsChange = {
-                                        automixPhraseBars = it
-                                        persistence.saveString("automix_phrase_bars", it.toString())
-                                    },
                                     shuffle = shuffle,
                                     onShuffleChange = ::setShuffle,
                                     repeatMode = repeatMode,
@@ -3565,11 +3426,6 @@ private fun DesktopTopBar(
     onBack: () -> Unit,
 ) {
     val inlineCaption = true
-    // The same claim the player's scrubber runs through an Automix blend, but breathing slowly and
-    // gently rather than strobing on the beat — the desktop's calm reading of a mix.
-    val mixBlend = DesktopPlayerSettings.smartMixBlend.collectAsState()
-    val reduceAnimation by DesktopPlayerSettings.reduceAnimation.collectAsState()
-    val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation, slow = true)
     val currentProgress by rememberUpdatedState(progress)
 
     // Apple Music uses one calm strip for both player controls and window furniture. The left
@@ -3716,10 +3572,8 @@ private fun DesktopTopBar(
                                             )
                                         }
                                     }
-                                    // Drawn rather than sized: through a blend the line covers
-                                    // the full width and pulses on the beat, as the player's
-                                    // scrubber does, and reading either in draw keeps the frame
-                                    // clock from recomposing the whole bar.
+                                    // Drawn rather than sized, so the progress is read in draw
+                                    // and the frame clock never recomposes the whole bar.
                                     Box(
                                         Modifier
                                             .align(Alignment.BottomStart)
@@ -3727,10 +3581,9 @@ private fun DesktopTopBar(
                                             .fillMaxWidth()
                                             .height(2.dp)
                                             .drawBehind {
-                                                val base = currentProgress.coerceIn(0f, 1f)
-                                                val fraction = base + (1f - base) * mixPulse.cover
+                                                val fraction = currentProgress.coerceIn(0f, 1f)
                                                 drawRect(
-                                                    color = Color.White.copy(alpha = mixPulse.alpha(0.48f)),
+                                                    color = Color.White.copy(alpha = 0.48f),
                                                     size = Size(size.width * fraction, size.height),
                                                 )
                                             },
@@ -3754,11 +3607,9 @@ private fun DesktopTopBar(
                         modifier = Modifier.size(17.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    val boost by DesktopVolumeBoost.enabled.collectAsState()
                     VolumeSlider(
                         value = volume,
                         onValueChange = onVolumeChange,
-                        boost = boost,
                         idleHeight = 4.dp,
                         activeHeight = 8.dp,
                         modifier = Modifier.width(78.dp),
@@ -5009,15 +4860,6 @@ private fun DesktopSettingsScreen(
     listState: LazyListState,
     autoplay: Boolean,
     onAutoplayChange: (Boolean) -> Unit,
-    automix: Boolean,
-    onAutomixChange: (Boolean) -> Unit,
-    automixOnSkip: Boolean,
-    onAutomixOnSkipChange: (Boolean) -> Unit,
-    automixPerformance: AutomixPerformanceMode,
-    onAutomixPerformanceChange: (AutomixPerformanceMode) -> Unit,
-    /** Apple-style Automix phrase length in bars: 0 = adaptive, 8 or 16 = fixed. */
-    automixPhraseBars: Int,
-    onAutomixPhraseBarsChange: (Int) -> Unit,
     shuffle: Boolean,
     onShuffleChange: (Boolean) -> Unit,
     repeatMode: DesktopRepeatMode,
@@ -5116,8 +4958,7 @@ private fun DesktopSettingsScreen(
             DesktopSettingsSection.entries.forEach { section ->
             if (section == DesktopSettingsSection.PLAYBACK) item {
                     SettingsGroup(DesktopStrings["playback", "Playback"]) {
-                    if (!automix) {
-                        if (settingsRowVisible(DesktopStrings["crossfade", "Crossfade"])) {
+                    if (settingsRowVisible(DesktopStrings["crossfade", "Crossfade"])) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                             Text(DesktopStrings["crossfade", "Crossfade"], style = MaterialTheme.typography.bodyLarge)
                             Text(
@@ -5130,85 +4971,6 @@ private fun DesktopSettingsScreen(
                                 onValueChange = { onCrossfadeSecondsChange(it.toInt()) },
                                 valueRange = 0f..12f,
                                 steps = 11,
-                            )
-                        }
-                        }
-                    }
-                    SettingsToggle(
-                        DesktopStrings["automix", "Automix [BETA]"],
-                        if (automix) {
-                            "Calculates timing and blends transitions from the tracks"
-                        } else {
-                            "Automatically calculates transition timing without a slider"
-                        },
-                        automix,
-                        onAutomixChange,
-                    )
-                    SettingsToggle(
-                        DesktopStrings["automix_on_skip", "Automix on skip"],
-                        DesktopStrings[
-                            "automix_on_skip_subtitle",
-                            "When you skip ahead, mix into the next song over ~15s instead of cutting",
-                        ],
-                        automixOnSkip,
-                        onAutomixOnSkipChange,
-                    )
-                    if (automix) {
-                        val phraseTitle = DesktopStrings["automix_phrase_length", "Automix phrase length"]
-                        val phraseSubtitle =
-                            DesktopStrings["automix_phrase_length_subtitle", "Blend over a fixed number of bars, beat-aligned"]
-                        if (settingsRowVisible(phraseTitle, phraseSubtitle)) {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                                Text(phraseTitle, fontWeight = FontWeight.Medium)
-                                Text(
-                                    phraseSubtitle,
-                                    color = DesktopSecondary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf(0, 8, 16).forEach { bars ->
-                                        FilterChip(
-                                            colors = desktopChipColors(),
-                                            selected = automixPhraseBars == bars,
-                                            onClick = { onAutomixPhraseBarsChange(bars) },
-                                            label = { Text(phraseBarsLabel(bars)) },
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    phraseBarsDetail(automixPhraseBars),
-                                    color = DesktopSecondary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                        }
-                    }
-                    if (settingsRowVisible(DesktopStrings["automix_performance", "Automix performance"], DesktopStrings["automix_performance_subtitle", "Sets how much CPU background analysis may use"])) {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                            Text(DesktopStrings["automix_performance", "Automix performance"], fontWeight = FontWeight.Medium)
-                            Text(
-                                DesktopStrings["automix_performance_subtitle", "Sets how much CPU background analysis may use"],
-                                color = DesktopSecondary,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AutomixPerformanceMode.entries.forEach { mode ->
-                                    FilterChip(
-                                        colors = desktopChipColors(),
-                                        selected = automixPerformance == mode,
-                                        onClick = { onAutomixPerformanceChange(mode) },
-                                        label = { Text(mode.label()) },
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                automixPerformance.detail(),
-                                color = DesktopSecondary,
-                                style = MaterialTheme.typography.bodySmall,
                             )
                         }
                     }
@@ -5549,12 +5311,6 @@ private fun DesktopSettingsScreen(
                         DesktopStrings["pipeline_output_device", "Output device"],
                         DesktopAudioDevices.label(),
                     ) { onOpenAudioOutput() }
-                    val boostOn by DesktopVolumeBoost.enabled.collectAsState()
-                    SettingsToggle(
-                        "Volume boost",
-                        "Lets the volume go up to 600%, with Voice boost and Bass boost under the player's volume bar",
-                        boostOn,
-                    ) { DesktopVolumeBoost.setEnabled(it) }
                 }
             }
             if (section == DesktopSettingsSection.OUTPUT_PRECISION) item {
@@ -6514,54 +6270,6 @@ private fun DesktopChromeEdge.dissolve(colour: Color, fade: Float): Brush? {
     } else {
         Brush.horizontalGradient(*stops)
     }
-}
-
-private fun AutomixPerformanceMode.label(): String = when (this) {
-    AutomixPerformanceMode.EFFICIENT -> "Efficient"
-    AutomixPerformanceMode.BALANCED -> "Balanced"
-    AutomixPerformanceMode.PERFORMANCE -> "Performance"
-}
-
-/** Android's description of each rung. */
-private fun AutomixPerformanceMode.detail(): String = when (this) {
-    AutomixPerformanceMode.EFFICIENT ->
-        "1 thread · lowest heat and battery use · analysis may take longer"
-    AutomixPerformanceMode.BALANCED ->
-        "2 threads · recommended balance of speed, heat and battery"
-    AutomixPerformanceMode.PERFORMANCE ->
-        "4 threads · fastest analysis · higher heat and battery use"
-}
-
-/** Chip label for an Apple-style Automix phrase length, in bars; 0 is the adaptive default. */
-private fun phraseBarsLabel(bars: Int): String = when (bars) {
-    8 -> DesktopStrings["automix_phrase_8", "8 bars"]
-    16 -> DesktopStrings["automix_phrase_16", "16 bars"]
-    else -> DesktopStrings["automix_phrase_auto", "Auto"]
-}
-
-/** What the selected phrase length does, shown under the chips. */
-private fun phraseBarsDetail(bars: Int): String = when (bars) {
-    8 -> DesktopStrings[
-        "automix_phrase_8_detail",
-        "Mixes over exactly 8 bars, both edges on the beat grid",
-    ]
-    16 -> DesktopStrings[
-        "automix_phrase_16_detail",
-        "Mixes over exactly 16 bars, both edges on the beat grid",
-    ]
-    else -> DesktopStrings[
-        "automix_phrase_auto_detail",
-        "Chooses each transition's length from the two tracks",
-    ]
-}
-
-/** Android's wording for the Automix line, so both players read alike. */
-private fun TrackAnalysisState.label(): String = when (this) {
-    TrackAnalysisState.ANALYSED -> "analysed"
-    TrackAnalysisState.REFINING -> "analysed, refining…"
-    TrackAnalysisState.ANALYSING -> "analysing…"
-    TrackAnalysisState.WAITING -> "waiting"
-    TrackAnalysisState.FAILED -> "failed"
 }
 
 @Composable

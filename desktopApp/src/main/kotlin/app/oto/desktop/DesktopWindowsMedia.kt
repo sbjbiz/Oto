@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The Windows counterpart of [DesktopMprisController], and the same contract:
  * the player hands it state, it hands back button presses. What it talks to is
  * WinRT, which the JVM cannot reach, so the work happens in `oto_smtc.dll`
- * beside the analyser.
+ * beside the app.
  *
  * Absent, everything here is a no-op. The library is only built by MSVC, so a
  * Linux cross-build of the Windows archive has no SMTC in it — the installers,
@@ -37,7 +37,7 @@ internal object DesktopWindowsMedia {
 
     private val available: Boolean by lazy {
         if (!DesktopPlatform.isWindows) return@lazy false
-        runCatching { DesktopAnalysisRuntime.loadNative(LIBRARY) }
+        runCatching { DesktopNatives.loadNative(LIBRARY) }
             .onFailure { DesktopTrackLog.log("Windows media controls unavailable: ${it.message}") }
             .isSuccess
     }

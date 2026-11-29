@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="analysis_complete">analysed</string>
-    <string name="analysis_in_progress">analysing…</string>
-    <string name="analysis_refining">analysed, refining…</string>
     <string name="audio_output">Audio output</string>
     <string name="audio_output_playing">Playing here</string>
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="automix_analysis_status">Automix · this song: %1$s · next: %2$s</string>
-    <string name="automix_not_supported_video">Automix not supported on video songs</string>
     <string name="autoplay">AutoPlay</string>
     <string name="autoplay_empty_description">Similar music will keep playing</string>
     <string name="autoplay_off">AutoPlay off</string>
@@ -27,13 +22,11 @@
     <string name="close_lyrics">Close lyrics</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
     <string name="drag_to_reorder">Drag to reorder</string>
-    <string name="failed">Failed</string>
     <string name="hi_res_lossless">Hi-Res Lossless</string>
     <string name="high_quality">High quality</string>
     <string name="increase_lyrics_offset">Increase lyrics offset</string>
     <string name="instrumental">Instrumental</string>
     <string name="like">Like</string>
-    <string name="mixing">Mixing</string>
     <string name="lossless">Lossless</string>
     <string name="lyrics_already_in_language">These lyrics are already in %1$s</string>
     <string name="lyrics_already_romanized">These lyrics already use Latin characters</string>
@@ -110,7 +103,6 @@
     <string name="translating_lyrics_to">Translating to %1$s…</string>
     <string name="up_next">Up next</string>
     <string name="upgrading_quality">Upgrading quality</string>
-    <string name="waiting">waiting</string>
     <string name="widget_next">Next</string>
     <string name="widget_previous">Previous</string>
     <string name="wired_headphones">Wired headphones</string>

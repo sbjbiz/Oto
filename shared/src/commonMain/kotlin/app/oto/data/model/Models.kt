@@ -50,8 +50,8 @@ data class Song(
     val isVideo: Boolean = false,
     /**
      * True for a video upload and for its manually selected catalogue match.
-     * The latter remains video-origin so playback policies such as AutoMix do
-     * not mistake a converted video for a normal music track.
+     * The latter remains video-origin so playback policies do not mistake a
+     * converted video for a normal music track.
      */
     val isVideoOrigin: Boolean = isVideo,
     /**
@@ -332,13 +332,6 @@ const val CARD_ART_PX = 480
 const val HEADER_ART_PX = 720
 
 /**
- * Artwork handed to the media session — the lock screen, the notification,
- * Android Auto. Generous because those surfaces draw it large and take one
- * copy: unlike a list row, nothing goes back for a better one later.
- */
-const val NOTIFICATION_ART_PX = 544
-
-/**
  * Artwork for the full player — the sleeve and the full-bleed banner both, and
  * the largest rung on the ladder.
  *
@@ -517,49 +510,6 @@ data class LibraryPage(
     val isEmpty: Boolean
         get() = likedSongs.isEmpty() && librarySongs.isEmpty() && shelves.isEmpty()
 }
-
-/** A browsed album / artist / playlist page. */
-data class DetailPage(
-    val browseId: String,
-    val title: String,
-    val subtitle: String,
-    val thumbnailUrl: String?,
-    val songs: UiState<List<Song>>,
-    val type: BrowseType = BrowseType.OTHER,
-    /** Continuation behind the currently visible songs, if the listing can grow. */
-    val continuation: String? = null,
-    /** Albums / singles carousels, populated for artist pages. */
-    val sections: List<HomeShelf> = emptyList(),
-    /**
-     * Tracks YouTube offers to round out a playlist but that were never
-     * added — see [app.oto.data.innertube.InnertubeParser.parsePlaylistShelf].
-     * Shown as their own section with a button to actually add them, rather
-     * than folded into [songs] where they'd read as the user's own picks.
-     */
-    val suggestedSongs: List<Song> = emptyList(),
-    /**
-     * Whether this release can be saved to the library and whether it already
-     * is — null when the page doesn't offer it at all. Only ever set for an
-     * album or playlist fetched with a session; see [LibraryState].
-     */
-    val library: LibraryState? = null,
-    /**
-     * The editorial blurb YouTube Music writes for a release or an artist —
-     * absent for most playlists, which is also why the "About" section only
-     * ever shows for an album or an artist page.
-     */
-    val description: String? = null,
-    /** "1.2M subscribers" off an artist page's header — see [ArtistPage.subscriberCountText]. */
-    val subscriberCountText: String? = null,
-    /** "3.4M monthly listeners" off an artist page's header. */
-    val monthlyListenerCount: String? = null,
-    /**
-     * Whether this artist's channel can be subscribed to and whether it already
-     * is — null when the page doesn't offer it. Only ever set for an artist page
-     * fetched with a session; see [SubscriptionState].
-     */
-    val subscription: SubscriptionState? = null,
-)
 
 /**
  * Whether an album or playlist is in the library, and the id that changes that.

@@ -38,27 +38,21 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
@@ -66,7 +60,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -161,9 +154,8 @@ private val LANDSCAPE_DESKTOP_CONTROLS_RESERVE = 200.dp
 internal fun LandscapePlayerLayout(
     pane: PlayerPane,
     background: @Composable (Modifier) -> Unit,
-    /** The sleeve; handed a modifier that already fixes its square size, and whether the Automix
-     * aura should be clipped to the sleeve's rounded shape (desktop) rather than its square bounds. */
-    artwork: @Composable (Modifier, glowRounded: Boolean) -> Unit,
+    /** The sleeve; handed a modifier that already fixes its size. */
+    artwork: @Composable (Modifier) -> Unit,
     /** The row under the sleeve, emitted into its column. */
     actions: @Composable () -> Unit,
     /**
@@ -231,7 +223,7 @@ internal fun LandscapePlayerLayout(
                                 .fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            artwork(Modifier.size(minOf(maxWidth, maxHeight)), false)
+                            artwork(Modifier.size(minOf(maxWidth, maxHeight)))
                         }
                         Spacer(Modifier.height(12.dp))
                         actions()
@@ -255,7 +247,6 @@ internal fun LandscapePlayerLayout(
                                 } else {
                                     Modifier.size(side)
                                 },
-                                true,
                             )
                         }
                         Spacer(Modifier.height(48.dp))
@@ -327,15 +318,6 @@ internal fun LandscapePlayerLayout(
     }
 }
 
-/** The aura only dips to two-thirds between beats: a bloom that vanished entirely read as a flicker. */
-private const val GLOW_REST = 0.66f
-
-/** The aura's peak opacity. Full-strength white over the backdrop read as a blown-out halo. */
-private const val GLOW_PEAK = 0.5f
-
-/** Aura radius as a multiple of the sleeve's shorter side, so it reaches past the corners. */
-private const val GLOW_RADIUS = 0.95f
-
 /**
  * The landscape player's sleeve: the still cover, and over it the looping
  * clip when there is one.
@@ -367,58 +349,10 @@ internal fun LandscapeArtwork(
     sleeveShape: () -> Shape = { LandscapeArtShape },
     /** How much of the sleeve's shadow is cast, 1 at rest. */
     shadowFraction: () -> Float = { 1f },
-    /**
-     * The colour of the aura that blooms around the sleeve while an Automix blend runs. Tint it
-     * with the artwork's own palette where one is at hand; it defaults to a neutral light.
-     */
-    glowColor: Color = Color.White,
-    /**
-     * Clip the Automix aura to the sleeve's rounded shape rather than its square bounds. The
-     * desktop player sets this so the white bloom that pulses during a blend reads as a rounded
-     * halo, not a square flash; the phone-landscape player leaves it off and is unchanged.
-     */
-    glowRounded: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val casts = artLoaded || canvasRendered
-    // The same clock the scrubber and the "Mixing" label breathe on, so the aura pulses in step
-    // with them: the beat on a phone, the desktop's slow breath where the sleeve is rounded (the
-    // desktop window — see [PlayerScrubber]'s slowMixPulse). Held as a State and read only inside
-    // the draw below: the blend republishes every fade tick, and collecting it by value here
-    // would recompose the sleeve for a change only the canvas needs.
-    val mixBlend = PlayerSettings.smartMixBlend.collectAsStateWithLifecycle()
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val glowPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation, slow = glowRounded)
-    Box(
-        modifier = modifier
-            // Behind the sleeve, bleeding past its edges: a soft bloom that fades in with the
-            // blend and beats with it. Read in the draw, so the pulse repaints the aura every
-            // frame without recomposing the sleeve.
-            .drawBehind {
-                val cover = glowPulse.cover
-                if (cover <= 0f) return@drawBehind
-                val alpha = cover * glowPulse.alpha(1f, restShare = GLOW_REST) * GLOW_PEAK
-                if (alpha <= 0f) return@drawBehind
-                val radius = size.minDimension * GLOW_RADIUS
-                val brush = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.42f to Color.Transparent,
-                        0.66f to glowColor.copy(alpha = alpha),
-                        1f to Color.Transparent,
-                    ),
-                    center = center,
-                    radius = radius,
-                )
-                if (glowRounded) {
-                    val outline = sleeveShape().createOutline(size, layoutDirection, this)
-                    clipPath(Path().apply { addOutline(outline) }) {
-                        drawRect(brush = brush)
-                    }
-                } else {
-                    drawRect(brush = brush)
-                }
-            },
-    ) {
+    Box(modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

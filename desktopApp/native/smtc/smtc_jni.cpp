@@ -2,7 +2,7 @@
 //
 // SMTC is what puts a track in the volume flyout, on the lock screen and under
 // the media keys. It is WinRT, which the JVM cannot reach, so this is the same
-// arrangement the Automix analyser already uses: a small library beside the
+// arrangement as the window bridge: a small library beside the
 // application, spoken to over JNI.
 //
 // Everything happens on one thread of this library's own. SMTC is acquired from

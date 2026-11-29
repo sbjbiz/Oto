@@ -149,34 +149,18 @@ internal class DesktopAudioSink {
     val bufferBytes: Int
         get() = if (windowsOutput) windowsBufferBytes else runCatching { line?.bufferSize ?: 0 }.getOrDefault(0)
 
-    /** Volume past 100% and the boost sounds; see [DesktopVolumeBoost]. Playback thread only. */
-    private val boost = DesktopBoostProcessor()
-    private var boosting = false
-
     /** Writes [count] interleaved samples, blocking until the device takes them. */
     fun write(samples: FloatArray, count: Int): Int {
-        var source = samples
-        var volume = gain
-        val tone = DesktopVolumeBoost.tone.value
-        if (count > 0 && boost.needed(volume, tone)) {
-            if (!boosting) boost.reset()
-            boosting = true
-            source = boost.process(samples, count, format.channels, format.sampleRate, volume, tone)
-            // Already scaled and kept under full scale by the boost's limiter.
-            volume = 1f
-        } else {
-            boosting = false
-        }
         if (windowsOutput) {
-            val written = DesktopWindowsAudio.write(source, count, volume)
-            diagnose(source, count, written)
+            val written = DesktopWindowsAudio.write(samples, count, gain)
+            diagnose(samples, count, written)
             return written
         }
         val target = line ?: return 0
         if (count <= 0) return 0
-        val bytes = convert(source, count, volume)
+        val bytes = convert(samples, count, gain)
         val written = target.write(bytes, 0, count * format.bytesPerSample)
-        diagnose(source, count, written)
+        diagnose(samples, count, written)
         return written
     }
 

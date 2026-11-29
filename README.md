@@ -4,7 +4,7 @@
 
 # Oto
 
-**A lightweight, personal Windows (x64) music player. No account, no sign-in.**
+**A fast, responsive music app for Windows (x64) with a clean black design and high-quality audio. No account, no sign-in.**
 
 [![Release](https://img.shields.io/github/v/release/sbjbiz/oto?label=release&style=flat-square&color=0a84ff)](https://github.com/sbjbiz/oto/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-f28c28?style=flat-square)](LICENSE)
@@ -31,8 +31,7 @@ Get the latest build from **Releases → v1**:
 - **Home that learns** — the same feed as the Android app (quick picks, new releases, moods), with stations built from what you play most at the top.
 - **Convert to video** — switch the playing song to its official music video, kept in step with the audio, with a video quality picker (Auto, plus every quality the video really offers: 2K, 4K and 8K when your graphics card decodes them) and full screen.
 - **Hi-Res lossless audio** — FLAC from addon sources you add yourself, with the standard catalogue as fallback.
-- **Gapless playback with crossfade**, adjustable 0–12 s.
-- **Automix [Beta]** — DJ-style transitions with beat-matching and tempo-stretching.
+- **Crossfade** between songs, adjustable 0–12 s.
 - **Offline downloads** — save tracks with embedded metadata.
 - **Local music library** — play audio files from your own folders.
 - **Media keys and Windows media controls**, plus a tray icon with playback controls.
@@ -53,7 +52,6 @@ Get the latest build from **Releases → v1**:
 - **Audio quality ceiling** and source order you control.
 - **Playback speed** and **skip silence**.
 - **Equalizer** and an output device picker.
-- **Volume boost** (off by default): up to 600%, with Voice boost and Bass boost.
 - **Stats for nerds** — codec, bit depth, sample rate and more on the player.
 
 ## Build locally (optional)

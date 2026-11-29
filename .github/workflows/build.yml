@@ -66,8 +66,10 @@ jobs:
           $log = Join-Path $env:LOCALAPPDATA "Oto\oto.log"
           if (Test-Path $log) {
             Get-Content $log -Tail 80
-            $bad = Select-String -Path $log -Pattern "UnsatisfiedLinkError|NoClassDefFoundError|NoSuchMethodError|native Windows frame unavailable"
+            $bad = Select-String -Path $log -Pattern "UnsatisfiedLinkError|NoClassDefFoundError|NoSuchMethodError|native Windows frame unavailable|ffmpeg failed to load"
             if ($bad) { Write-Host "Problems in the log:"; $bad | % { $_.Line }; $failed = $true }
+            # The slimmed FFmpeg has to load in the packaged app, not only on the test classpath.
+            if (-not (Select-String -Path $log -Pattern "ffmpeg ready" -Quiet)) { Write-Host "FFmpeg never reported ready"; $failed = $true }
           } else { Write-Host "no log at $log" }
           if ($failed) { exit 1 }
 

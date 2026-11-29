@@ -3,15 +3,14 @@ package app.oto.desktop
 /**
  * Where in the playing track the listener is, read off the sink's played-frame count.
  *
- * Output frames and source time part ways three ways: the listener's speed, a beatmatched deck's
- * tempo as it eases back to 1x, and silence cut out by Skip silence. Each of those changes from the
+ * Output frames and source time part ways two ways: the listener's speed, and silence cut out by
+ * Skip silence. Each of those changes from the
  * frame being written *now*, which is heard only once the queue ahead of it has played out — so it
  * is recorded against that frame, as the start of a new segment, rather than applied at once.
  *
  * The clock this replaces kept a single anchor and multiplied everything since it by the current
  * speed: a speed change rescaled the whole song so far and threw the position (and the lyrics
- * with it) seconds out; an Automix ease was never counted; and the previous track's skipped
- * silence was carried into the next one.
+ * with it) seconds out, and the previous track's skipped silence was carried into the next one.
  *
  * Audio thread only.
  */

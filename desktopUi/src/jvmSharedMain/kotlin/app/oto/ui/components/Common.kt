@@ -4,21 +4,10 @@ import app.oto.ui.LocalPullToRefreshEnabled
 import app.oto.ui.AppUiHost
 import app.oto.ui.AppUi
 import app.oto.sharedui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
-import app.oto.ui.player.MESH_CYCLE_MILLIS
-import app.oto.ui.player.MeshGradientBackground
-import app.oto.ui.player.WelcomeMeshPalettes
-import app.oto.ui.player.cyclingMeshPalette
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
@@ -69,9 +58,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,26 +67,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import app.oto.data.model.ROW_ART_PX
 import app.oto.data.model.Song
 import androidx.compose.ui.draw.alpha
-import androidx.compose.material3.CircularProgressIndicator
 import app.oto.data.model.artworkAt
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.foundation.border
 
 /**
  * The left and right inset every page's content sits at — the artist page's
@@ -108,13 +84,6 @@ import androidx.compose.foundation.border
  * heading starts at the same place whichever page it is on.
  */
 val PAGE_GUTTER = 16.dp
-
-/**
- * The inset the floating chrome sits at: the mini player, the tab bar and the
- * top bar's controls. The same as [PAGE_GUTTER], so the bars' edges line up
- * with the content scrolling beneath them rather than sitting just outside it.
- */
-val BAR_GUTTER = PAGE_GUTTER
 
 /** Where a divider under a track row starts: clear of the 52dp of artwork. */
 val ROW_DIVIDER_INSET = PAGE_GUTTER + 68.dp
@@ -126,25 +95,6 @@ val ROW_DIVIDER_INSET = PAGE_GUTTER + 68.dp
  * space either side of it, counted from the screen edge.
  */
 val TRACK_NUMBER_WIDTH = 24.dp
-
-/** Where a divider under a numbered row starts: at its title, past the number. */
-val NUMBERED_ROW_DIVIDER_INSET = PAGE_GUTTER + TRACK_NUMBER_WIDTH + PAGE_GUTTER
-
-/**
- * How wide the floating bars at the foot of the page — the tab bar and the mini
- * player above it — are ever allowed to get.
- *
- * Both are fixed rows of controls with a fixed amount to say, not content that
- * benefits from room, and a phone is the width they were spaced for. Run right
- * across a tablet the four tabs end up a hand apart with their labels marooned
- * in the middle of nothing, and the mini player puts its artwork and its buttons
- * at opposite ends of the screen with a lake of frosted glass between. Past this
- * they stop growing and centre themselves over the page instead.
- *
- * Set clear of the widest phone (448dp less the two [PAGE_GUTTER]s is 428dp), so
- * on a phone it does nothing and the bars still line up with the page's content.
- */
-val FLOATING_BAR_MAX_WIDTH = 440.dp
 
 /**
  * Width of a card in the compact carousels — home shelves, library shelves and
@@ -796,69 +746,3 @@ fun MessageState(
     }
 }
 
-/**
- * The narrow, pill-shaped text field this app uses instead of Material's
- * `OutlinedTextField` — the same box the alerts and the search bar are built
- * from.
- *
- * Flat `surfaceVariant`, an 11dp radius, no outline and no floating label. A
- * stock `OutlinedTextField` dropped onto one of these pages reads as a widget
- * borrowed from another app: it is the only thing on the screen wearing a
- * border, and its label reserves a band of empty space above every row it sits
- * in whether or not there is a label to put there.
- */
-@Composable
-fun PillTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    isPassword: Boolean = false,
-    /**
-     * What the box is filled with.
-     *
-     * The default is the fill the alerts want, since their frosted card is
-     * `surface` and this sits on top of it. A field dropped into a settings
-     * card has to be told otherwise: those cards are *already* `surfaceVariant`
-     * (see `SettingsGroup`), and a field the colour of the card it is in is a
-     * field nobody can see.
-     */
-    container: Color = MaterialTheme.colorScheme.surfaceVariant,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .background(container, RoundedCornerShape(11.dp))
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (value.isEmpty()) {
-            Text(
-                text = placeholder,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-            ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}

@@ -51,17 +51,6 @@
     <string name="storage">Storage</string>
     <string name="miscellaneous">Miscellaneous</string>
     <string name="crossfade">Crossfade</string>
-    <string name="automix">Automix [BETA]</string>
-    <string name="automix_performance">Automix performance</string>
-    <string name="automix_performance_subtitle">Sets how much CPU background analysis may use</string>
-    <string name="automix_phrase_length">Automix phrase length</string>
-    <string name="automix_phrase_length_subtitle">Blend over a fixed number of bars, beat-aligned</string>
-    <string name="automix_phrase_auto">Auto</string>
-    <string name="automix_phrase_auto_detail">Chooses each transition's length from the two tracks</string>
-    <string name="automix_phrase_8">8 bars</string>
-    <string name="automix_phrase_8_detail">Mixes over exactly 8 bars, both edges on the beat grid</string>
-    <string name="automix_phrase_16">16 bars</string>
-    <string name="automix_phrase_16_detail">Mixes over exactly 16 bars, both edges on the beat grid</string>
     <string name="skip_silence">Skip silence</string>
     <string name="equalizer">Equalizer</string>
     <string name="equalizer_subtitle">Tone, seven bands and balance</string>

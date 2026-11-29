@@ -3,25 +3,9 @@ package app.oto.desktop
 import app.oto.data.model.Song
 import app.oto.data.NerdStats
 import app.oto.data.innertube.StreamResolver
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import java.net.URI
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.time.Duration
-import java.util.concurrent.atomic.AtomicBoolean
 
 data class DesktopPlaybackState(
     val song: Song? = null,
@@ -50,13 +34,6 @@ data class DesktopPlaybackState(
     val streamSourceId: String? = null,
     /** Whether a source is still looking for a better copy of this track while it plays. */
     val searchingBetter: Boolean = false,
-    /** True while an analysed Automix handoff is audibly mixing, which the scrubber animates. */
-    val mixing: Boolean = false,
-    /** Where the next transition will sit, as fractions of this track — drawn on the scrubber. */
-    val transitionWindow: app.oto.data.settings.TransitionWindow? = null,
-    /** How far Automix has got on this track and the next — see the player's line. */
-    val smartAnalysis: app.oto.data.settings.SmartAnalysis =
-        app.oto.data.settings.SmartAnalysis(),
 )
 
 internal data class DesktopStream(

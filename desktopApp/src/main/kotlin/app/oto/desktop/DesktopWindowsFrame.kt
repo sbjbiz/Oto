@@ -13,7 +13,7 @@ internal object DesktopWindowsFrame {
 
     private val available: Boolean by lazy {
         DesktopPlatform.isWindows &&
-            runCatching { DesktopAnalysisRuntime.loadNative(LIBRARY) }
+            runCatching { DesktopNatives.loadNative(LIBRARY) }
                 .onFailure { DesktopTrackLog.log("native Windows frame unavailable: ${it.message}") }
                 .isSuccess
     }

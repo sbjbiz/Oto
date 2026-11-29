@@ -36,6 +36,7 @@ fun main() {
     }
     DesktopWindowVisibility.install()
     DesktopMemory.startReporting()
+    DesktopNatives.warmUpFfmpeg()
     // The player is the phone's, from the shared UI module; this is what it reads underneath.
     PlayerPlatform.install(DesktopPlayerHost)
     app.oto.ui.AppUi.install(DesktopAppUiHost)

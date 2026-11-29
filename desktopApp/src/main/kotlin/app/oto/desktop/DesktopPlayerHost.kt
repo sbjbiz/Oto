@@ -12,9 +12,6 @@ import app.oto.data.lyrics.LyricsTranslation
 import app.oto.data.model.Song
 import app.oto.data.settings.AudioQuality
 import app.oto.data.settings.LastPlayerScreen
-import app.oto.data.settings.MixBlend
-import app.oto.data.settings.SmartAnalysis
-import app.oto.data.settings.TransitionWindow
 import app.oto.ui.player.AudioOutputDevice
 import app.oto.ui.player.AudioOutputKind
 import app.oto.ui.player.CanvasVideoSpec
@@ -86,15 +83,9 @@ internal object DesktopPlayerHost : PlayerHost {
 
     override val volume: SystemVolume = object : SystemVolume {
         override val level: StateFlow<Float> = volumeLevel.asStateFlow()
-        override fun set(level: Float) = onVolumeChange(level.coerceIn(0f, DesktopVolumeBoost.maxVolume))
+        override fun set(level: Float) = onVolumeChange(level.coerceIn(0f, 1f))
         override fun refresh() = Unit
     }
-
-    override val volumeBoost: StateFlow<Boolean> get() = DesktopVolumeBoost.enabled
-
-    override val boostTone: StateFlow<String> get() = DesktopVolumeBoost.toneKey
-
-    override fun setBoostTone(key: String) = DesktopVolumeBoost.setTone(key)
 
     /** The last list handed to the drawer, for turning a row's id back into a mixer. */
     @Volatile
@@ -232,11 +223,6 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override val reduceAnimation = MutableStateFlow(false)
     override val reduceDynamicBlur = MutableStateFlow(false)
     override val showNerdStats = MutableStateFlow(false)
-    override val smartAnalysis = MutableStateFlow(SmartAnalysis())
-    override val smartFadeEnabled = MutableStateFlow(false)
-    override val smartMixInProgress = MutableStateFlow(false)
-    override val smartMixBlend = MutableStateFlow<MixBlend?>(null)
-    override val smartTransitionWindow = MutableStateFlow<TransitionWindow?>(null)
     override val spotifyCanvasAutoHide = MutableStateFlow(true)
     override val syncedLyrics = MutableStateFlow(true)
     override val translationLanguage = MutableStateFlow("")

@@ -60,9 +60,6 @@ dependencies {
     // The shared player loads artwork through Coil, as the phone does.
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
 
-    // Automix runs the same two models the Android build does.
-    implementation("com.microsoft.onnxruntime:onnxruntime:1.29.0")
-
     // Decoding, resampling and demuxing for the audio engine.
     implementation("org.bytedeco:javacpp:$javacppVersion")
     implementation("org.bytedeco:javacpp:$javacppVersion:$nativeClassifier")
@@ -122,17 +119,15 @@ java {
     }
 }
 
-/** Builds the Automix analyser from the same C++ the Android app compiles. */
-// Per target, because both write the library under the same name and a Windows cross-build
-// otherwise left a `.dll` where the next Linux run looked for its `.so`.
-val analysisNativeDir = layout.buildDirectory.dir("native/$targetOs")
+/** The Windows media controls (SMTC) library. Per target, so a cross-build never mixes them. */
+val mediaNativeDir = layout.buildDirectory.dir("native/$targetOs")
 
-/** The tiny Windows frame bridge is independent of the optional analyser and SMTC libraries. */
+/** The tiny Windows frame bridge, independent of the media controls. */
 val windowNativeDir = layout.buildDirectory.dir("native-window/$targetOs")
 
 /**
- * Whether this build is producing the analyser for a platform that is not the one running the
- * build.
+ * Whether this build is producing the native libraries for a platform that is not the one running
+ * the build.
  */
 val crossBuildingForWindows = targetOs == "windows" && !hostIsWindows
 
@@ -187,21 +182,21 @@ fun findOnPath(tool: String): File? {
 
 fun cmakeBinary(): String = findOnPath("cmake")?.absolutePath ?: "cmake"
 
-val buildAnalysisNative by tasks.registering {
+val buildMediaNative by tasks.registering {
     val cmakeSource = project.file("native")
-    val outputDir = analysisNativeDir.get().asFile
+    val outputDir = mediaNativeDir.get().asFile
     val crossing = crossBuildingForWindows
     val toolchain = project.file("native/mingw-w64.cmake")
-    inputs.dir(rootProject.file("native/analyzer"))
-    inputs.dir(rootProject.file("native/jni"))
-    inputs.dir(project.file("native"))
+    inputs.file(project.file("native/CMakeLists.txt"))
+    inputs.dir(project.file("native/smtc"))
     inputs.property("target", targetOs)
     outputs.dir(outputDir)
     onlyIf {
+        if (targetOs != "windows") return@onlyIf false
         val cmake = findOnPath("cmake")
         if (cmake == null) {
             logger.lifecycle(
-                "no usable cmake — building without the Automix analyser. If cmake is installed, " +
+                "no usable cmake — building without the media controls. If cmake is installed, " +
                     "a Gradle daemon started before it was on PATH may be in use: ./gradlew --stop",
             )
         }
@@ -210,7 +205,7 @@ val buildAnalysisNative by tasks.registering {
         val ninja = targetOs != "windows" || findOnPath("ninja") != null
         if (cmake != null && (!compiler || !ninja)) {
             logger.lifecycle(
-                "$compilerName or Ninja not found — the Windows build will have no Automix analyser. " +
+                "$compilerName or Ninja not found — the Windows build will have no media controls. " +
                     "Install a MinGW C++ compiler and Ninja, then rebuild.",
             )
         }
@@ -220,12 +215,12 @@ val buildAnalysisNative by tasks.registering {
         val javaHome = System.getProperty("java.home")
         val compiler = if (targetOs == "windows") {
             findOnPath(if (crossing) "x86_64-w64-mingw32-g++" else "g++")
-                ?: error("the Windows C++ compiler disappeared while building the analyser")
+                ?: error("the Windows C++ compiler disappeared while building the media controls")
         } else {
             null
         }
         val ninja = if (targetOs == "windows") {
-            findOnPath("ninja") ?: error("Ninja disappeared while building the analyser")
+            findOnPath("ninja") ?: error("Ninja disappeared while building the media controls")
         } else {
             null
         }
@@ -259,8 +254,7 @@ val buildAnalysisNative by tasks.registering {
 }
 
 /**
- * Builds the Win32/DWM frame bridge even when the much larger analyser build is skipped during a
- * desktop UI run. It is intentionally absent from Linux builds, whose window manager remains the
+ * Builds the Win32/DWM frame bridge, even when the media controls build is skipped. It is intentionally absent from Linux builds, whose window manager remains the
  * sole owner of decoration and behaviour.
  */
 val buildWindowNative by tasks.registering {
@@ -317,19 +311,14 @@ val buildWindowNative by tasks.registering {
 }
 
 tasks.named<ProcessResources>("processResources") {
-    dependsOn(buildAnalysisNative, buildWindowNative)
-    from(analysisNativeDir) {
-        include("*.so", "*.dll", "*.dylib")
+    dependsOn(buildMediaNative, buildWindowNative)
+    from(mediaNativeDir) {
+        include("*.dll")
         into("native")
     }
     from(windowNativeDir) {
         include("*.dll")
         into("native")
-    }
-    // The Automix models.
-    from(project.file("models")) {
-        include("*.onnx")
-        into("models")
     }
 }
 
@@ -345,25 +334,32 @@ tasks.named<Jar>("jar") {
 /*
  * Slimming the shipped libraries.
  *
- * ONNX Runtime's jar carries its native library for every OS; only the Windows x64 one is kept.
+ * FFmpeg's natives lose the libraries Oto never loads; see [slimFfmpeg].
  * The extended Material icon set is ~37 MB of icons, of which the app uses a handful; only the
  * icon classes the app's own code actually references are kept, found by reading its bytecode.
  */
 val slimDir = layout.buildDirectory.dir("slim-libs")
 
-fun isOnnx(file: File) = file.name.startsWith("onnxruntime-")
 fun isIconsExtended(file: File) = file.name.startsWith("material-icons-extended")
+fun isFfmpegNatives(file: File) = file.name.startsWith("ffmpeg-") && file.name.contains("windows-x86_64")
 fun isOwnModule(file: File) = file.name.startsWith("desktopUi") || file.name.startsWith("shared")
 
-val slimOnnx by tasks.registering(Jar::class) {
+/**
+ * FFmpeg's Windows natives without what Oto never loads: the filter graph and capture-device
+ * libraries (avfilter, avdevice, postproc) and the command-line tools. Decoding, demuxing,
+ * resampling and scaling — avcodec, avformat, swresample, swscale, avutil — are all kept.
+ */
+val slimFfmpeg by tasks.registering(Jar::class) {
     val runtime = configurations.named("runtimeClasspath")
-    archiveFileName.set("onnxruntime-windows-x64.jar")
+    archiveFileName.set("ffmpeg-windows-x86_64.jar")
     destinationDirectory.set(layout.buildDirectory.dir("slim-work"))
-    from({ runtime.get().files.filter(::isOnnx).map { zipTree(it) } }) {
-        exclude("ai/onnxruntime/native/linux-*/**")
-        exclude("ai/onnxruntime/native/osx-*/**")
-        exclude("ai/onnxruntime/native/win-arm64/**")
-        exclude("ai/onnxruntime/native/android*/**")
+    from({ runtime.get().files.filter(::isFfmpegNatives).map { zipTree(it) } }) {
+        exclude(
+            "**/avfilter-*.dll", "**/jniavfilter.dll",
+            "**/avdevice-*.dll", "**/jniavdevice.dll",
+            "**/postproc-*.dll", "**/jnipostproc.dll",
+            "**/ffmpeg.exe", "**/ffprobe.exe", "**/ffplay.exe",
+        )
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
@@ -399,8 +395,8 @@ val slimIcons by tasks.registering(Jar::class) {
 
 val slimLibs by tasks.registering(Sync::class) {
     val runtime = configurations.named("runtimeClasspath")
-    from({ runtime.get().files.filterNot { isOnnx(it) || isIconsExtended(it) } })
-    from(slimOnnx)
+    from({ runtime.get().files.filterNot { isIconsExtended(it) || isFfmpegNatives(it) } })
+    from(slimFfmpeg)
     from(slimIcons)
     into(slimDir)
 }
@@ -464,7 +460,7 @@ compose.desktop {
                 "jdk.dynalink",
                 // JavaFX WebEngine returns JavaScript objects through netscape.javascript.JSObject.
                 "jdk.jsobject",
-                "jdk.localedata",
+                // No jdk.localedata: Oto is English only, and the other locales' data was 29 MB.
                 "jdk.security.auth",
                 "jdk.unsupported",
                 "jdk.zipfs",
